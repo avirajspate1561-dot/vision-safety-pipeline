@@ -1,0 +1,43 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: vision-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: .
+    container_name: vision-api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - MODEL_PATH=yolov8n.pt
+      - SNAPSHOT_DIR=outputs/snapshots
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./outputs:/app/outputs
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: .
+    container_name: vision-worker
+    command: python -m app.worker
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - MODEL_PATH=yolov8n.pt
+      - SNAPSHOT_DIR=outputs/snapshots
+    volumes:
+      - ./data:/app/data
+      - ./outputs:/app/outputs
+    depends_on:
+      redis:
+        condition: service_healthy

@@ -1,0 +1,10 @@
+ultralytics
+opencv-python
+fastapi
+uvicorn
+redis
+pika
+python-multipart
+onnx
+onnxslim
+onnxruntime
